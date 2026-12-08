@@ -48,15 +48,18 @@ The only things that cross an organisational boundary in this design are scores.
 In this prototype, **both modules run in one environment** to simulate the federated design.
 
 - The two synthetic data sources are generated as separate files (`data/care_visits.csv` and `data/gp_signals.csv`) with independent random seeds, which mirrors the fact that they would come from different organisations.
+- The synthetic outcome label is generated separately (`data/outcomes.csv`) from both sources, standing in for linked hospital admissions data that neither organisation holds on its own.
 - `train_model.py` merges the two sources and trains a **single model centrally on all 13 features**: an XGBoost classifier blended 40/60 with a logistic regression.
 - The **care sub-score** is estimated by passing each person's care features through the central model with the GP features held at their population mean. The **GP sub-score** is estimated the same way, the other way round. These sub-scores show each source's contribution, but they are not produced by independent local models.
 - SHAP values come from a TreeExplainer on the XGBoost component. The alert reasons come from transparent threshold rules.
+- `train_model.py` also runs a source ablation (care only, GP only, both) so that each source's contribution can be measured. The results are in `docs/model_card.md`.
 - The Streamlit dashboard (`app.py`) reads the scored output, the SHAP explainer and the 90-day risk history.
 
 ```mermaid
 flowchart LR
     C[("care_visits.csv")] --> M["Merge on user_id"]
     G[("gp_signals.csv")] --> M
+    O[("outcomes.csv")] --> M
     M --> T["Central training<br/>XGBoost + logistic regression"]
     T --> S["Combined risk score"]
     T --> SUB["Sub-scores estimated by<br/>holding other source at its mean"]

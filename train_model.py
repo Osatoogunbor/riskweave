@@ -2,7 +2,10 @@
 Riskweave — Train Risk Prediction Model (v2)
 ============================================
 IMPROVED: Produces a realistic SPECTRUM of risk scores (not binary 0/100).
-Uses blended approach: tree model + logistic regression for calibrated probabilities.
+Uses blended approach: tree model (40%) + logistic regression (60%).
+Also runs a source ablation (care only / GP only / both) on the same split.
+
+Run AFTER generate_care_data.py, generate_gp_data.py and generate_outcomes.py.
 """
 
 import pandas as pd
@@ -11,7 +14,7 @@ import pickle
 import warnings
 warnings.filterwarnings('ignore')
 
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, StratifiedKFold
 from sklearn.metrics import roc_auc_score, classification_report
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
@@ -41,7 +44,8 @@ print("STEP 1: Loading and merging data")
 print("=" * 60)
 care = pd.read_csv("data/care_visits.csv")
 gp = pd.read_csv("data/gp_signals.csv")
-df = care.merge(gp, on="user_id")
+outcomes = pd.read_csv("data/outcomes.csv")
+df = care.merge(gp, on="user_id", validate="one_to_one").merge(outcomes, on="user_id", validate="one_to_one")
 print(f"  Merged: {len(df)} users, {df.shape[1]} columns")
 print()
 
@@ -100,11 +104,49 @@ blended = 0.4 * tree_proba + 0.6 * lr_proba
 tree_test = tree_model.predict_proba(X_test)[:, 1]
 lr_test = lr_model.predict_proba(scaler.transform(X_test))[:, 1]
 blended_test = 0.4 * tree_test + 0.6 * lr_test
-try:
-    print(f"  AUC-ROC: {roc_auc_score(y_test, blended_test):.3f}")
-except:
-    pass
+print(f"  Test set: {len(y_test)} users ({int(y_test.sum())} positive)")
+print(f"  AUC-ROC: {roc_auc_score(y_test, blended_test):.3f}")
 print(classification_report(y_test, (blended_test > 0.5).astype(int), zero_division=0))
+
+# ── Source ablation ─────────────────────────────────────────────────────
+# Same blend, same hyperparameters, same stratified split (random_state=42).
+# Age is a demographic attribute available to both sources, so it is
+# included in every variant.
+print("=" * 60)
+print("STEP 2b: Source ablation (test AUC-ROC)")
+print("=" * 60)
+
+
+def _blend_auc(X_tr, y_tr, X_te, y_te):
+    if USE_XGBOOST:
+        t = XGBClassifier(n_estimators=100, max_depth=3, learning_rate=0.1,
+                          reg_alpha=1.0, reg_lambda=2.0, random_state=42,
+                          eval_metric="logloss")
+    else:
+        t = GradientBoostingClassifier(n_estimators=50, max_depth=3,
+                                       learning_rate=0.1, random_state=42)
+    t.fit(X_tr, y_tr)
+    sc = StandardScaler().fit(X_tr)
+    lr = LogisticRegression(random_state=42, C=0.5, max_iter=500).fit(sc.transform(X_tr), y_tr)
+    p = 0.4 * t.predict_proba(X_te)[:, 1] + 0.6 * lr.predict_proba(sc.transform(X_te))[:, 1]
+    return roc_auc_score(y_te, p)
+
+
+ablation = {
+    "Care signals only": ["age"] + care_feature_cols,
+    "GP signals only": ["age"] + gp_feature_cols,
+    "Both combined": feature_cols,
+}
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+print(f"  {'Variant':20s} {'Features':>8s} {'Test AUC':>9s}   5-fold CV AUC (mean ± sd)")
+for name, cols in ablation.items():
+    test_auc = _blend_auc(X_train[cols], y_train, X_test[cols], y_test)
+    fold_aucs = [
+        _blend_auc(X[cols].iloc[tr], y.iloc[tr], X[cols].iloc[te], y.iloc[te])
+        for tr, te in cv.split(X, y)
+    ]
+    print(f"  {name:20s} {len(cols):8d} {test_auc:9.3f}   {np.mean(fold_aucs):.3f} ± {np.std(fold_aucs):.3f}")
+print()
 
 # ── Risk scores ──────────────────────────────────────────────────────────
 print("=" * 60)

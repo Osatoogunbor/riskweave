@@ -37,7 +37,8 @@ Generate the synthetic data and train the model (run in this order):
 
     python generate_care_data.py    # data/care_visits.csv  (400 synthetic service users)
     python generate_gp_data.py      # data/gp_signals.csv
-    python train_model.py           # data/scored_users.csv and model/*.pkl
+    python generate_outcomes.py     # data/outcomes.csv     (synthetic label from both sources)
+    python train_model.py           # data/scored_users.csv and model/*.pkl; prints source ablation
     python generate_history.py      # data/risk_history.csv (90 days per user; needs scored_users.csv)
 
 Run the dashboard:
