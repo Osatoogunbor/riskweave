@@ -308,7 +308,7 @@ if page == "Dashboard":
                 return ["background-color: #E1F5EE"] * len(row)
 
         styled = display_df.style.apply(highlight_risk, axis=1)
-        st.dataframe(styled, use_container_width=True, height=450)
+        st.dataframe(styled, width="stretch", height=450)
 
         st.markdown("---")
         st.markdown("### How scores are calculated")
@@ -390,7 +390,7 @@ if page == "Dashboard":
             )
             fig_rise.update_xaxes(showgrid=True, gridcolor="rgba(200,200,200,0.3)")
             fig_rise.update_yaxes(showgrid=False, autorange="reversed")
-            st.plotly_chart(fig_rise, use_container_width=True)
+            st.plotly_chart(fig_rise, width="stretch")
 
             tbl_rise = rising_df[["name", "risk_score", "change_7d", "risk_level", "alert_reasons"]].copy()
             tbl_rise.columns = ["Name", "Current score", "+7d change", "Level", "Alert reasons"]
@@ -405,7 +405,7 @@ if page == "Dashboard":
                 else:
                     return ["background-color: #E1F5EE"] * len(row)
 
-            st.dataframe(tbl_rise.style.apply(highlight_riser, axis=1), use_container_width=True)
+            st.dataframe(tbl_rise.style.apply(highlight_riser, axis=1), width="stretch")
             st.info(
                 "Red rows = currently URGENT.  Orange = MONITOR.  "
                 "Focus first on any service user who newly crossed the 70-point threshold this week — "
@@ -531,7 +531,7 @@ elif page == "Service User Detail":
                 zeroline=True, zerolinewidth=2, zerolinecolor="#AAAAAA",
             )
             fig_shap.update_yaxes(showgrid=False)
-            st.plotly_chart(fig_shap, use_container_width=True)
+            st.plotly_chart(fig_shap, width="stretch")
             st.caption(
                 "Red bars = features increasing crisis risk for this person. "
                 "Green bars = features reducing it. "
@@ -564,8 +564,8 @@ elif page == "Service User Detail":
         )
         days_labels[-1] = "Today"
     else:
-        # Fallback: random seed-stable generation (history file not found)
-        np.random.seed(abs(hash(selected)) % (2**31))
+        # Fallback: simulated trend when the history file is not found
+        np.random.seed(int(user["user_id"][2:]))  # stable per-user seed, as in generate_history.py
         current = user["risk_score"]
         start_score = max(15, current - np.random.randint(20, 40))
         trend = list(np.linspace(start_score, current, 14) + np.random.normal(0, 3, 14))
@@ -611,7 +611,7 @@ elif page == "Service User Detail":
     fig.update_xaxes(showgrid=False)
     fig.update_yaxes(showgrid=True, gridcolor="rgba(200,200,200,0.3)")
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.info("""
     **How to read this chart:** The purple line shows how this person's combined risk score
@@ -941,7 +941,7 @@ elif page == "Architecture":
         fig_arch.add_annotation(x=5.0, y=2.30 - i*0.38, text=txt,
             showarrow=False, font=dict(size=10, color="#7B5C00"))
 
-    st.plotly_chart(fig_arch, use_container_width=True)
+    st.plotly_chart(fig_arch, width="stretch")
 
     # ── Principles ────────────────────────────────────────────────────────
     st.markdown("---")
