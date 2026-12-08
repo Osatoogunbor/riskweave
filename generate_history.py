@@ -103,7 +103,9 @@ def main():
     for _, user in scored.iterrows():
         uid = user["user_id"]
         today_score = float(user["risk_score"])
-        user_rng = np.random.RandomState(abs(hash(uid)) % (2**31))
+        # Stable per-user seed. Python's built-in hash() of a string is randomised
+        # per process (PYTHONHASHSEED), which made the history differ on every run.
+        user_rng = np.random.RandomState(int(uid[2:]))
         traj = assign_trajectory(today_score, rng_global)
         traj_counts[traj] = traj_counts.get(traj, 0) + 1
         scores = _trajectory(uid, today_score, traj, user_rng)
