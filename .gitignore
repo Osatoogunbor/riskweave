@@ -1,18 +1,44 @@
-# Virtual environment
+# Note: .gitignore does not support inline comments, so each comment sits on its own line.
+
+# Virtual environments (recreate with: python -m venv .venv)
 .venv/
 venv/
 env/
 
-# Python cache
+# Local environment variables, including the OpenAI key: never commit
+.env
+# Streamlit secrets, including the OpenAI key: never commit
+.streamlit/secrets.toml
+# (.streamlit/config.toml is intentionally tracked: theme only, no secrets)
+
+# Python bytecode and caches
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 
-# Secrets — never commit
-.env
-.streamlit/secrets.toml
+# Generated data: rebuild with the pipeline scripts (see README Quickstart)
+data/*.csv
 
-# OS
+# Trained model artefacts: rebuild with train_model.py (pickles also embed local paths)
+model/*.pkl
+
+# Keep the otherwise-empty output folders so the scripts can write into them
+!data/.gitkeep
+!model/.gitkeep
+
+# macOS folder metadata
 .DS_Store
+# Windows thumbnail cache and folder settings
 Thumbs.db
+desktop.ini
+
+# IDE and editor folders
+.vscode/
+.idea/
+# Vim swap files
+*.swp
+
+# Tool caches
+.pytest_cache/
+.ipynb_checkpoints/
