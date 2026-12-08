@@ -9,7 +9,7 @@ The project is a technical case study, not a commercial product. Design choices 
 ## What the project demonstrates
 
 - **Federated-by-design architecture, simulated.** The target design has each data source (care visits, GP clinical signals) score risk locally, with only the resulting scores combined centrally. In this prototype both sources run in one environment: a single model is trained centrally on all 13 features, and each source's sub-score is estimated by holding the other source's features at their mean. Independent local models and federated training (for example, federated averaging) are future work.
-- **Blended ML model.** A gradient-boosted classifier (XGBoost) is blended with logistic regression for calibrated probability output, producing a continuous risk spectrum rather than binary predictions.
+- **Blended ML model.** A gradient-boosted classifier (XGBoost) is blended with logistic regression for more stable probability output, producing a continuous risk spectrum rather than binary predictions.
 - **Explainability layer.** SHAP values are computed per prediction and supplemented with plain-English alert reasons, so care coordinators see why a person is flagged.
 - **Historical risk tracking.** 90-day stored risk history lets the dashboard surface who is deteriorating fastest, not only who is at highest risk today.
 - **Decision support, not decision replacement.** An LLM-generated care-plan assistant aligned to Care Act 2014 language drafts suggestions, and every output is marked as advisory for human review.
@@ -48,7 +48,7 @@ For the care-plan assistant, copy `.env.example` to `.env` and add an OpenAI API
 
 ## Data
 
-All data is synthetic. No real patient, carer, or clinical records are used. Distributions were calibrated against published NHS Digital Adult Social Care Activity figures, Skills for Care workforce data, and NICE quality standards. See `RESEARCH_NOTES.md` for references.
+All data is synthetic. No real patient, carer, or clinical records are used. Distributions were informed by published NHS Digital Adult Social Care Activity figures, Skills for Care workforce data, and NICE quality standards. See `RESEARCH_NOTES.md` for references.
 
 ## Project status
 
