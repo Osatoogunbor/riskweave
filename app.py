@@ -200,6 +200,35 @@ _FEATURE_LABELS = {
     "uti_risk_flag": "UTI risk flag",
 }
 
+def _get_openai_api_key():
+    """Return the OpenAI API key, or None if it is not configured.
+
+    The key is never stored in code. It is read, in order, from:
+      1. the OPENAI_API_KEY environment variable
+      2. a local .env file next to app.py (git-ignored)
+      3. Streamlit secrets (.streamlit/secrets.toml, git-ignored)
+    """
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if key:
+        return key
+
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if os.path.exists(env_path):
+        with open(env_path, encoding="utf-8") as f:
+            for line in f:
+                name, sep, value = line.strip().partition("=")
+                if sep and name.strip() == "OPENAI_API_KEY":
+                    value = value.strip().strip('"').strip("'")
+                    if value:
+                        return value
+
+    try:
+        key = st.secrets.get("OPENAI_API_KEY")
+    except Exception:  # no secrets.toml present
+        key = None
+    return key or None
+
+
 df = load_data()
 history = load_history()
 shap_explainer = load_shap_explainer()
@@ -664,32 +693,24 @@ Write in professional but accessible English.
 Use language aligned with the Care Act 2014 and CQC inspection standards.
 Do not use technical jargon. This will be read by a care coordinator, not a doctor."""
 
+        api_key = _get_openai_api_key()
+        if not api_key:
+            st.error("""
+            **OpenAI API key not found.**
+
+            The care-plan assistant needs an OpenAI API key. The rest of the dashboard works without one.
+
+            **Option 1 (local):** copy `.env.example` to `.env` and set `OPENAI_API_KEY=` to your key,
+            or set the `OPENAI_API_KEY` environment variable. Then restart Streamlit.
+
+            **Option 2 (deployment):** add `OPENAI_API_KEY` to `.streamlit/secrets.toml`.
+
+            Never commit `.env` or `secrets.toml`; both are listed in `.gitignore`.
+            """)
+            st.stop()
+
         try:
             from openai import OpenAI
-
-            # Check for API key
-            api_key = os.environ.get("OPENAI_API_KEY") or st.secrets.get("OPENAI_API_KEY", None)
-            if not api_key:
-                st.error("""
-                **OpenAI API key not found.**
-
-                To use the AI care plan feature, you need to set your API key.
-
-                **Option 1 — Environment variable (recommended for local dev):**
-                ```
-                set OPENAI_API_KEY=sk-your-key-here
-                ```
-                Then restart Streamlit.
-
-                **Option 2 — Streamlit secrets (for deployment):**
-                Create a file `.streamlit/secrets.toml` with:
-                ```
-                OPENAI_API_KEY = "sk-your-key-here"
-                ```
-
-                Get your API key from https://platform.openai.com/api-keys
-                """)
-                st.stop()
 
             client = OpenAI(api_key=api_key)
 
